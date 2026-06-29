@@ -1,0 +1,5 @@
+# Gomoku Game Configuration
+# Server IP address (127.0.0.1 for localhost)
+ip=101.37.28.173
+# Server port
+port=9999

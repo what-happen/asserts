@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>五子棋</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            padding-top: max(20px, env(safe-area-inset-top));
+            padding-bottom: max(20px, env(safe-area-inset-bottom));
+            overflow-y: auto;
+        }
+
+        /* ===== Auth Page ===== */
+        #auth-container {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            margin: auto;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 420px;
+            width: 100%;
+            margin: auto;
+        }
+
+        .auth-card h1 {
+            text-align: center;
+            color: #333;
+            font-size: 36px;
+            margin-bottom: 6px;
+        }
+
+        .auth-subtitle {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            margin-bottom: 28px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 24px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            padding: 4px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            color: #888;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.25s;
+            width: auto;
+        }
+
+        .auth-tab.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .auth-field {
+            margin-bottom: 14px;
+        }
+
+        .auth-field input {
+            width: 100%;
+            padding: 13px 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .auth-field input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.12);
+        }
+
+        .auth-remember {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: #888;
+            cursor: pointer;
+            margin-bottom: 16px;
+        }
+
+        .auth-remember input {
+            width: 16px;
+            height: 16px;
+            accent-color: #667eea;
+        }
+
+        .auth-error {
+            color: #e74c3c;
+            font-size: 13px;
+            text-align: center;
+            min-height: 20px;
+            margin-bottom: 10px;
+            transition: opacity 0.2s;
+        }
+
+        .auth-submit {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+            touch-action: manipulation;
+        }
+
+        .auth-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.35);
+        }
+
+        .auth-submit:active {
+            transform: translateY(0);
+        }
+
+        .auth-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .auth-loading {
+            text-align: center;
+            color: #aaa;
+            font-size: 13px;
+            margin-top: 16px;
+        }
+
+        /* ===== Lobby ===== */
+        #lobby-container {
+            display: none;
+            justify-content: center;
+            width: 100%;
+            margin: auto;
+        }
+
+        .lobby {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .user-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, rgba(102,126,234,0.08), rgba(118,75,162,0.08));
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .user-details {
+            min-width: 0;
+        }
+
+        .user-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-record {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .logout-btn {
+            width: auto !important;
+            padding: 7px 14px !important;
+            font-size: 13px !important;
+            background: #f0f0f0 !important;
+            color: #888 !important;
+            border-radius: 8px !important;
+            flex-shrink: 0;
+        }
+
+        .logout-btn:hover {
+            background: #e8e8e8 !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .lobby h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 36px;
+        }
+
+        .lobby > p {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .section h2 {
+            font-size: 16px;
+            color: #555;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            touch-action: manipulation;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .form-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+
+        .form-group label {
+            flex-shrink: 0;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            flex-grow: 1;
+            min-width: 0;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .status {
+            margin-top: 25px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ===== Game View ===== */
+        #game-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 660px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .players-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            width: 100%;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .player-slot {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .ps-stone {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .ps-stone.black {
+            background: radial-gradient(circle at 35% 30%, #5a5a5a, #1a1a1a);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .ps-stone.white {
+            background: radial-gradient(circle at 35% 30%, #fff, #d4d4d4);
+            border: 1px solid #ccc;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .ps-name {
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 110px;
+        }
+
+        .vs-text {
+            color: rgba(255,255,255,0.45);
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .game-status-line {
+            color: rgba(255,255,255,0.7);
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 6px;
+            min-height: 16px;
+            flex-shrink: 0;
+        }
+
+        #canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            touch-action: none;
+            width: min(calc(100vw - 40px), calc(100dvh - 165px), 620px);
+            height: auto;
+            aspect-ratio: 1 / 1;
+        }
+
+        .game-actions {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            margin-top: 12px;
+            flex-shrink: 0;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 12px 8px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.2s;
+            touch-action: manipulation;
+        }
+
+        .action-btn:active { transform: scale(0.96); }
+
+        .action-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .action-btn.secondary {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .action-btn.danger {
+            background: rgba(231,76,60,0.85);
+            color: white;
+        }
+
+        .action-btn.chat-btn {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* ===== Chat Popup ===== */
+        .chat-popup {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 200;
+            width: 100%;
+            max-width: 620px;
+            animation: chatSlideUp 0.25s ease;
+        }
+
+        @keyframes chatSlideUp {
+            from { transform: translateX(-50%) translateY(100%); opacity: 0; }
+            to   { transform: translateX(-50%) translateY(0);    opacity: 1; }
+        }
+
+        .chat-popup-inner {
+            background: rgba(30,28,40,0.97);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .chat-phrase {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid rgba(255,255,255,0.08);
+            white-space: nowrap;
+        }
+
+        .chat-phrase:hover, .chat-phrase:active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            transform: scale(1.05);
+        }
+
+        /* ===== Chat Toast ===== */
+        .chat-toast {
+            display: none;
+            position: fixed;
+            top: 14%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: rgba(30,28,40,0.95);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            padding: 14px 28px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            z-index: 300;
+            opacity: 0;
+            transition: all 0.3s ease;
+            max-width: 80%;
+            text-align: center;
+        }
+
+        .chat-toast.show {
+            display: block;
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ===== Waiting Overlay ===== */
+        .waiting-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 12, 8, 0.72);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            border-radius: 12px;
+        }
+
+        .waiting-card {
+            background: rgba(255,255,255,0.97);
+            border-radius: 18px;
+            padding: 28px 36px;
+            text-align: center;
+            box-shadow: 0 12px 48px rgba(0,0,0,0.35);
+            max-width: 90%;
+            animation: waitingFadeIn 0.3s ease;
+        }
+
+        @keyframes waitingFadeIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .waiting-card h3 {
+            font-size: 15px;
+            color: #999;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .waiting-room-num {
+            font-size: clamp(28px, 8vw, 40px);
+            font-weight: 800;
+            color: #667eea;
+            letter-spacing: 6px;
+            line-height: 1.2;
+        }
+
+        .waiting-room-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .copy-room-btn {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .copy-room-btn:hover {
+            background: #f0f0f5;
+            color: #667eea;
+        }
+
+        .copy-room-btn.copied {
+            color: #52c41a;
+        }
+
+        .waiting-players {
+            display: flex;
+            gap: 28px;
+            justify-content: center;
+            margin-bottom: 22px;
+        }
+
+        .wp-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .wp-stone {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .wp-stone.black {
+            background: radial-gradient(circle at 35% 30%, #5a5a5a, #1a1a1a);
+        }
+
+        .wp-stone.white {
+            background: radial-gradient(circle at 35% 30%, #fff, #d4d4d4);
+            border: 1px solid #ddd;
+        }
+
+        .wp-stone.empty {
+            background: #f0f0f0;
+            border: 2px dashed #ccc;
+            box-shadow: none;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .wp-name {
+            font-size: 14px;
+            color: #333;
+            font-weight: 600;
+            max-width: 80px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .wp-role {
+            font-size: 11px;
+            color: #aaa;
+        }
+
+        .waiting-cancel-btn {
+            width: auto;
+            padding: 10px 32px;
+            background: #f0f0f0;
+            color: #888;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .waiting-cancel-btn:hover {
+            background: #e4e4e4;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* ===== Mobile Responsive ===== */
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+                padding-top: max(10px, env(safe-area-inset-top));
+                padding-bottom: max(10px, env(safe-area-inset-bottom));
+            }
+
+            .auth-card, .lobby {
+                padding: 24px 20px;
+                border-radius: 16px;
+            }
+
+            .auth-card h1, .lobby h1 {
+                font-size: 28px;
+            }
+
+            .section {
+                padding: 16px;
+                margin-bottom: 18px;
+            }
+
+            #canvas {
+                width: min(calc(100vw - 20px), calc(100dvh - 145px));
+            }
+
+            .action-btn {
+                padding: 10px 6px;
+                font-size: 13px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .auth-card, .lobby {
+                padding: 20px 16px;
+            }
+
+            .auth-card h1, .lobby h1 {
+                font-size: 24px;
+            }
+
+            .auth-subtitle, .lobby > p {
+                font-size: 12px;
+            }
+        }
+
+        @media (max-height: 500px) and (orientation: landscape) {
+            body {
+                align-items: center;
+            }
+
+            .auth-card, .lobby {
+                max-width: 380px;
+                padding: 20px;
+            }
+
+            .auth-card h1, .lobby h1 {
+                font-size: 24px;
+                margin-bottom: 4px;
+            }
+
+            .auth-subtitle, .lobby > p {
+                margin-bottom: 16px;
+            }
+
+            .section {
+                margin-bottom: 14px;
+                padding: 14px;
+            }
+
+            #canvas {
+                width: min(calc(100vh - 130px), calc(100vw - 20px));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ===== Auth Page ===== -->
+    <div id="auth-container">
+        <div class="auth-card">
+            <h1>五子棋</h1>
+            <p class="auth-subtitle">在线对弈平台</p>
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-mode="login">登录</button>
+                <button class="auth-tab" data-mode="register">注册</button>
+            </div>
+            <form id="auth-form" autocomplete="on">
+                <div class="auth-field">
+                    <input type="text" id="auth-username" placeholder="用户名（2-16个字符）" autocomplete="username" maxlength="16">
+                </div>
+                <div class="auth-field">
+                    <input type="password" id="auth-password" placeholder="密码（至少4位）" autocomplete="current-password">
+                </div>
+                <div class="auth-field" id="confirm-field" style="display:none">
+                    <input type="password" id="auth-confirm" placeholder="确认密码" autocomplete="new-password">
+                </div>
+                <label class="auth-remember" id="remember-wrap">
+                    <input type="checkbox" id="auth-remember" checked> 记住我（7天内免登录）
+                </label>
+                <div class="auth-error" id="auth-error"></div>
+                <button type="submit" class="auth-submit" id="auth-submit">登 录</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== Lobby ===== -->
+    <div id="lobby-container">
+        <div class="lobby">
+            <div class="user-bar">
+                <div class="user-info">
+                    <div class="user-avatar" id="user-avatar"></div>
+                    <div class="user-details">
+                        <div class="user-name" id="display-username"></div>
+                        <div class="user-record" id="user-record"></div>
+                    </div>
+                </div>
+                <button class="logout-btn" id="btn-logout">退出登录</button>
+            </div>
+
+            <h1>五子棋</h1>
+            <p>点击落子 · 悔棋按钮撤回</p>
+
+            <div class="section">
+                <h2>单机游戏</h2>
+                <button id="btn-local">开始游戏</button>
+            </div>
+
+            <div class="section">
+                <h2>创建房间</h2>
+                <button id="btn-create">创建房间</button>
+            </div>
+
+            <div class="section">
+                <h2>加入房间</h2>
+                <div class="form-group">
+                    <label>房间号:</label>
+                    <input type="text" id="room-id" maxlength="7" placeholder="输入房间号" inputmode="numeric">
+                </div>
+                <button id="btn-join">加入</button>
+            </div>
+
+            <div id="status-text" class="status">就绪</div>
+        </div>
+    </div>
+
+    <!-- ===== Game View ===== -->
+    <div id="game-container">
+        <div class="players-bar">
+            <div class="player-slot">
+                <div class="ps-stone black"></div>
+                <span class="ps-name" id="black-name">黑方</span>
+            </div>
+            <span class="vs-text">VS</span>
+            <div class="player-slot">
+                <div class="ps-stone white"></div>
+                <span class="ps-name" id="white-name">白方</span>
+            </div>
+        </div>
+        <div class="game-status-line" id="game-status"></div>
+        <div class="waiting-overlay" id="waiting-overlay">
+            <div class="waiting-card">
+                <h3>等待对手加入</h3>
+                <div class="waiting-room-row">
+                <div class="waiting-room-num" id="waiting-room-num"></div>
+                <button class="copy-room-btn" id="copy-room-btn" title="复制房间号">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+            </div>
+                <div class="waiting-players">
+                    <div class="wp-item">
+                        <div class="wp-stone black"></div>
+                        <div class="wp-name" id="waiting-host-name">你</div>
+                        <div class="wp-role">黑方 · 先手</div>
+                    </div>
+                    <div class="wp-item">
+                        <div class="wp-stone empty"></div>
+                        <div class="wp-name">等待中</div>
+                        <div class="wp-role">白方</div>
+                    </div>
+                </div>
+                <button class="waiting-cancel-btn" id="waiting-cancel">取消创建</button>
+            </div>
+        </div>
+        <div class="game-actions" id="game-actions">
+            <button class="action-btn secondary" id="btn-takeback">悔棋</button>
+            <button class="action-btn chat-btn" id="btn-chat">💬 快语</button>
+            <button class="action-btn primary" id="btn-restart">再开一局</button>
+            <button class="action-btn danger" id="btn-leave">离开房间</button>
+        </div>
+        <div class="chat-popup" id="chat-popup">
+            <div class="chat-popup-inner">
+                <div class="chat-phrase" data-msg="我等得花儿都谢了">我等得花儿都谢了</div>
+                <div class="chat-phrase" data-msg="我要赢了哦">我要赢了哦</div>
+                <div class="chat-phrase" data-msg="还来吗">还来吗</div>
+                <div class="chat-phrase" data-msg="再来">再来</div>
+                <div class="chat-phrase" data-msg="好棋！">好棋！</div>
+                <div class="chat-phrase" data-msg="该你了">该你了</div>
+            </div>
+        </div>
+        <div class="chat-toast" id="chat-toast"></div>
+    </div>
+
+    <script>
+    /* ---- Load server config ---- */
+    window.gomokuServerIp = '127.0.0.1';
+    window.gomokuServerPort = 9999;
+    fetch('config.txt').then(function(r) { return r.text(); }).then(function(text) {
+        text.split('\n').forEach(function(line) {
+            line = line.trim();
+            if (!line || line.charAt(0) === '#') return;
+            var eq = line.indexOf('=');
+            if (eq < 0) return;
+            var key = line.substring(0, eq).trim();
+            var val = line.substring(eq + 1).trim();
+            if (key === 'ip') window.gomokuServerIp = val;
+            else if (key === 'port') window.gomokuServerPort = parseInt(val) || 9999;
+        });
+    }).catch(function() {});
+
+    /* ================================================================
+       Authentication System (localStorage + Web Crypto SHA-256)
+       ================================================================ */
+    (function() {
+        'use strict';
+
+        var STORAGE_USERS  = 'gomoku_users';
+        var STORAGE_SESSION = 'gomoku_session';
+
+        /* ---- Password hashing ---- */
+        function generateSalt() {
+            var arr = new Uint8Array(16);
+            (window.crypto || window.msCrypto).getRandomValues(arr);
+            return Array.from(arr).map(function(b) {
+                return b.toString(16).padStart(2, '0');
+            }).join('');
+        }
+
+        async function hashPassword(password, salt) {
+            if (window.crypto && window.crypto.subtle) {
+                var data = new TextEncoder().encode(salt + password);
+                var buf = await crypto.subtle.digest('SHA-256', data);
+                return Array.from(new Uint8Array(buf)).map(function(b) {
+                    return b.toString(16).padStart(2, '0');
+                }).join('');
+            }
+            /* Fallback simple hash for non-secure contexts */
+            var str = salt + password;
+            var h1 = 0x811c9dc5, h2 = 0x1000193;
+            for (var i = 0; i < str.length; i++) {
+                var c = str.charCodeAt(i);
+                h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+                h2 = Math.imul(h2 ^ c, 0x85ebca6b) >>> 0;
+            }
+            return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+        }
+
+        /* ---- Account storage ---- */
+        function getUsers() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_USERS) || '{}'); }
+            catch(e) { return {}; }
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+        }
+
+        /* ---- Session ---- */
+        function saveSession(username, remember) {
+            if (remember) {
+                localStorage.setItem(STORAGE_SESSION, JSON.stringify({
+                    username: username, ts: Date.now()
+                }));
+            } else {
+                sessionStorage.setItem(STORAGE_SESSION, JSON.stringify({
+                    username: username, ts: Date.now()
+                }));
+            }
+        }
+
+        function getSession() {
+            var raw = localStorage.getItem(STORAGE_SESSION) || sessionStorage.getItem(STORAGE_SESSION);
+            if (!raw) return null;
+            try {
+                var data = JSON.parse(raw);
+                /* Expire after 7 days (localStorage only) */
+                if (raw === localStorage.getItem(STORAGE_SESSION)) {
+                    if (Date.now() - data.ts > 7 * 24 * 60 * 60 * 1000) {
+                        localStorage.removeItem(STORAGE_SESSION);
+                        return null;
+                    }
+                }
+                return data.username;
+            } catch(e) { return null; }
+        }
+
+        function clearSession() {
+            localStorage.removeItem(STORAGE_SESSION);
+            sessionStorage.removeItem(STORAGE_SESSION);
+        }
+
+        /* ---- Auth actions ---- */
+        window.gomokuAuth = {
+            register: async function(username, password) {
+                username = username.trim();
+                if (username.length < 2 || username.length > 16)
+                    return '用户名需要 2-16 个字符';
+                if (password.length < 4)
+                    return '密码至少 4 位';
+                var users = getUsers();
+                if (users[username])
+                    return '该用户名已被注册';
+                var salt = generateSalt();
+                var hash = await hashPassword(password, salt);
+                users[username] = { salt: salt, hash: hash, wins: 0, losses: 0 };
+                saveUsers(users);
+                return null;
+            },
+
+            login: async function(username, password) {
+                username = username.trim();
+                if (!username || !password)
+                    return '请输入用户名和密码';
+                var users = getUsers();
+                var user = users[username];
+                if (!user)
+                    return '用户名不存在';
+                var hash = await hashPassword(password, user.salt);
+                if (hash !== user.hash)
+                    return '密码错误';
+                return null;
+            },
+
+            getCurrentUser: function() {
+                var username = getSession();
+                if (!username) return null;
+                var users = getUsers();
+                return users[username] ? { username: username, wins: users[username].wins, losses: users[username].losses } : null;
+            },
+
+            logout: function() {
+                clearSession();
+            },
+
+            saveSession: saveSession,
+            getSession: getSession,
+            clearSession: clearSession
+        };
+    })();
+
+    /* ================================================================
+       Auth UI Controller
+       ================================================================ */
+    (function() {
+        'use strict';
+
+        var authMode = 'login';
+        var authContainer = document.getElementById('auth-container');
+        var lobbyContainer = document.getElementById('lobby-container');
+        var form = document.getElementById('auth-form');
+        var errorEl = document.getElementById('auth-error');
+        var submitBtn = document.getElementById('auth-submit');
+        var confirmField = document.getElementById('confirm-field');
+        var rememberWrap = document.getElementById('remember-wrap');
+
+        /* ---- Tab switching ---- */
+        document.querySelectorAll('.auth-tab').forEach(function(tab) {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.auth-tab').forEach(function(t) { t.classList.remove('active'); });
+                tab.classList.add('active');
+                authMode = tab.dataset.mode;
+                errorEl.textContent = '';
+
+                if (authMode === 'register') {
+                    confirmField.style.display = '';
+                    rememberWrap.style.display = 'none';
+                    submitBtn.textContent = '注 册';
+                    document.getElementById('auth-password').setAttribute('autocomplete', 'new-password');
+                } else {
+                    confirmField.style.display = 'none';
+                    rememberWrap.style.display = '';
+                    submitBtn.textContent = '登 录';
+                    document.getElementById('auth-password').setAttribute('autocomplete', 'current-password');
+                }
+            });
+        });
+
+        /* ---- Form submit ---- */
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            errorEl.textContent = '';
+            submitBtn.disabled = true;
+
+            var username = document.getElementById('auth-username').value;
+            var password = document.getElementById('auth-password').value;
+
+            try {
+                if (authMode === 'register') {
+                    var confirmPwd = document.getElementById('auth-confirm').value;
+                    if (password !== confirmPwd) {
+                        errorEl.textContent = '两次密码不一致';
+                        submitBtn.disabled = false;
+                        return;
+                    }
+                    var err = await gomokuAuth.register(username, password);
+                    if (err) {
+                        errorEl.textContent = err;
+                        submitBtn.disabled = false;
+                        return;
+                    }
+                    /* Auto-login after registration */
+                }
+
+                /* Login */
+                var loginErr = await gomokuAuth.login(username, password);
+                if (loginErr) {
+                    errorEl.textContent = loginErr;
+                    submitBtn.disabled = false;
+                    return;
+                }
+
+                /* Save session */
+                var remember = document.getElementById('auth-remember').checked;
+                gomokuAuth.saveSession(username.trim(), remember);
+
+                /* Enter lobby */
+                enterLobby(username.trim());
+            } catch(ex) {
+                errorEl.textContent = '操作失败，请重试';
+                console.error('Auth error:', ex);
+            }
+            submitBtn.disabled = false;
+        });
+
+        /* ---- Enter lobby ---- */
+        function enterLobby(username) {
+            window.gomokuAuthReady = true;
+            window.gomokuUsername = username;
+
+            /* Update user info bar */
+            document.getElementById('display-username').textContent = username;
+            document.getElementById('user-avatar').textContent = username.charAt(0).toUpperCase();
+
+            var user = window.gomokuAuth.getCurrentUser();
+            if (user) {
+                document.getElementById('user-record').textContent =
+                    '胜 ' + user.wins + ' · 负 ' + user.losses;
+            }
+
+            /* Show lobby */
+            authContainer.style.display = 'none';
+            lobbyContainer.style.display = 'flex';
+        }
+
+        /* ---- Logout ---- */
+        document.getElementById('btn-logout').addEventListener('click', function() {
+            gomokuAuth.logout();
+            window.gomokuAuthReady = false;
+            window.gomokuUsername = null;
+            lobbyContainer.style.display = 'none';
+            authContainer.style.display = 'flex';
+
+            /* Reset form */
+            document.getElementById('auth-password').value = '';
+            document.getElementById('auth-confirm').value = '';
+            errorEl.textContent = '';
+        });
+
+        /* ---- Game action buttons ---- */
+        document.getElementById('btn-leave').addEventListener('click', function() {
+            location.reload();
+        });
+
+        document.getElementById('btn-takeback').addEventListener('click', function() {
+            if (typeof Module !== 'undefined') {
+                if (Module.handleTakeback) Module.handleTakeback();
+                else if (typeof _handleTakeback !== 'undefined') _handleTakeback();
+            }
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', function() {
+            if (typeof Module !== 'undefined') {
+                if (Module.handleRestart) Module.handleRestart();
+                else if (typeof _handleRestart !== 'undefined') _handleRestart();
+            }
+        });
+
+        /* ---- Chat button + popup ---- */
+        var chatPopup = document.getElementById('chat-popup');
+        var chatBtn = document.getElementById('btn-chat');
+        var chatToast = document.getElementById('chat-toast');
+        var chatToastTimer = null;
+
+        if (chatBtn) chatBtn.addEventListener('click', function() {
+            if (chatPopup.style.display === 'block') {
+                chatPopup.style.display = 'none';
+            } else {
+                chatPopup.style.display = 'block';
+            }
+        });
+
+        var phrases = document.querySelectorAll('.chat-phrase');
+        phrases.forEach(function(el) {
+            el.addEventListener('click', function() {
+                var msg = this.getAttribute('data-msg');
+                chatPopup.style.display = 'none';
+                if (typeof Module !== 'undefined' && Module.sendChatMsg) {
+                    Module.sendChatMsg(msg);
+                }
+            });
+        });
+
+        /* Close chat popup when clicking outside */
+        document.addEventListener('click', function(e) {
+            if (chatPopup.style.display === 'block' &&
+                !chatPopup.contains(e.target) &&
+                e.target !== chatBtn) {
+                chatPopup.style.display = 'none';
+            }
+        });
+
+        window.showChatToast = function(msg) {
+            if (!chatToast) return;
+            chatToast.textContent = msg;
+            chatToast.classList.add('show');
+            if (chatToastTimer) clearTimeout(chatToastTimer);
+            chatToastTimer = setTimeout(function() {
+                chatToast.classList.remove('show');
+                setTimeout(function() { chatToast.style.display = 'none'; }, 300);
+            }, 2500);
+        };
+
+        /* ---- Player names helper ---- */
+        window.setPlayerNames = function(black, white) {
+            var bn = document.getElementById('black-name');
+            var wn = document.getElementById('white-name');
+            if (bn) bn.textContent = black;
+            if (wn) wn.textContent = white;
+        };
+
+        /* ---- Waiting overlay cancel ---- */
+        var btnWaitingCancel = document.getElementById('waiting-cancel');
+        if (btnWaitingCancel) btnWaitingCancel.addEventListener('click', function() {
+            location.reload();
+        });
+
+        /* ---- Copy room number ---- */
+        var btnCopyRoom = document.getElementById('copy-room-btn');
+        if (btnCopyRoom) btnCopyRoom.addEventListener('click', function() {
+            var numEl = document.getElementById('waiting-room-num');
+            var text = numEl ? numEl.textContent.trim() : '';
+            if (!text) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function() {
+                    btnCopyRoom.classList.add('copied');
+                    setTimeout(function() { btnCopyRoom.classList.remove('copied'); }, 1500);
+                });
+            } else {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                btnCopyRoom.classList.add('copied');
+                setTimeout(function() { btnCopyRoom.classList.remove('copied'); }, 1500);
+            }
+        });
+
+        /* ---- Auto-login from session ---- */
+        var savedUser = gomokuAuth.getSession();
+        if (savedUser) {
+            enterLobby(savedUser);
+        }
+    })();
+    </script>
+    <script src="gomoku.js"></script>
+</body>
+</html>
